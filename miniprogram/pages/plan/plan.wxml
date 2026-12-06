@@ -1,0 +1,68 @@
+<view class="page">
+  <view class="tabs card">
+    <view class="tab {{tab===item.id ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="id" data-id="{{item.id}}" bindtap="setTab">{{item.label}}</view>
+  </view>
+
+  <view class="card" wx:if="{{!result}}">
+    <view class="muted">暂无方案，请先在「对话」生成行程</view>
+  </view>
+
+  <block wx:if="{{result}}">
+    <view class="card" wx:if="{{tab==='overview'}}">
+      <view class="p-title">总览</view>
+      <view>{{result.intro}}</view>
+      <view class="meta" wx:if="{{result.parsed}}">
+        <view><text class="muted">目的地</text><text>{{result.parsed.destination}}</text></view>
+        <view><text class="muted">天数</text><text>{{result.parsed.days}}天</text></view>
+        <view><text class="muted">预算</text><text>{{result.parsed.budget}}</text></view>
+        <view><text class="muted">模式</text><text>{{result.mode==='llm' ? '在线推理' : '本地引擎'}}</text></view>
+      </view>
+      <button class="btn-ghost" bindtap="exportText">导出/复制文本</button>
+    </view>
+
+    <view class="card" wx:if="{{tab==='transport' && result.transport}}">
+      <view class="p-title">交通方案</view>
+      <view class="p-line muted">{{result.transport.recommend}}</view>
+      <view class="route" wx:for="{{result.transport.routes}}" wx:key="title">
+        <view style="font-weight:700">{{item.title}}</view>
+        <view class="muted">{{item.timeText}} · {{item.costText}} · 换乘{{item.transfers}}</view>
+        <view class="p-line" wx:for="{{item.legs}}" wx:for-item="leg" wx:key="name">{{leg.emoji}}{{leg.modeName}} {{leg.name}}</view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{tab==='itinerary' && result.itinerary}}">
+      <view class="p-title">行程规划</view>
+      <view class="p-line muted">{{result.itinerary.overview}}</view>
+      <view class="day" wx:for="{{result.itinerary.daily}}" wx:key="day">
+        <view class="p-line"><text style="font-weight:700">D{{item.day}}</text> {{item.date}} {{item.theme}}</view>
+        <view class="p-line muted" wx:for="{{item.entries}}" wx:for-item="e" wx:key="time">{{e.time}} {{e.emoji}}{{e.title}} {{e.costText || ''}}</view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{tab==='hotels'}}">
+      <view class="p-title">酒店信息</view>
+      <block wx:if="{{result.itinerary.hotel_options}}">
+        <view class="hotel" wx:for="{{result.itinerary.hotel_options}}" wx:key="name">
+          <view><text class="tag">{{item.tierLabel || item.tier}}</text><text style="font-weight:700">{{item.name}}</text></view>
+          <view class="muted">{{item.area}} · {{item.stars}}星 · {{item.room_type}}</view>
+          <view>¥{{item.price}}/晚 × {{item.nights}}晚 ≈ ¥{{item.total_estimated}}</view>
+          <view class="muted">{{item.desc}}</view>
+        </view>
+      </block>
+      <view class="muted" wx:else>暂无酒店目录</view>
+    </view>
+
+    <view class="card" wx:if="{{tab==='weather' && result.weather}}">
+      <view class="p-title">天气穿搭</view>
+      <view>{{result.weather.summary}}</view>
+      <view class="p-line" wx:if="{{result.weather.band}}">{{result.weather.band.emoji}} {{result.weather.band.label}} · {{result.weather.band.summary}}</view>
+      <view class="p-line muted" wx:for="{{result.weather.band.outfits}}" wx:key="*this">· {{item}}</view>
+    </view>
+
+    <view class="card" wx:if="{{tab==='culture' && result.culture}}">
+      <view class="p-title">历史文化</view>
+      <view>{{result.culture.narrative || result.culture.history}}</view>
+      <view class="p-line muted" wx:for="{{result.culture.stories}}" wx:key="*this">· {{item}}</view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧳 旅行助手 · 一站式出行规划智能体</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">🧳</div>
+      <div class="titles">
+        <h1>旅行助手 <span class="badge">智能体</span> <span class="mode-badge" id="modeBadge">规则引擎</span></h1>
+        <p>交通路线 · 行程规划 · 天气穿搭 · 历史文化，一站式搞定</p>
+      </div>
+      <button class="settings-btn" id="settingsBtn" title="LLM 设置">⚙️</button>
+    </div>
+  </header>
+
+  <!-- LLM 设置弹窗 -->
+  <div class="modal-mask" id="settingsMask">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🤖 智能体设置（LLM）</h3>
+        <button class="modal-close" id="settingsClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-tip">配置后将以 <b>plan-execute 模式</b>运行：LLM 理解需求并制定执行计划 → 本地工具查询真实数据 → LLM 综合输出个性化方案。未配置或请求失败时自动回退规则引擎。</p>
+        <label>接口地址 (Base URL)</label>
+        <input id="cfgBaseURL" type="text" placeholder="https://api.deepseek.com/v1" />
+        <label>API Key</label>
+        <input id="cfgApiKey" type="password" placeholder="sk-..." />
+        <label>模型名称</label>
+        <input id="cfgModel" type="text" placeholder="deepseek-chat" />
+        <div class="modal-row">
+          <label style="flex:1">常用配置</label>
+          <select id="cfgPreset">
+            <option value="">自定义</option>
+            <option value="deepseek">DeepSeek（api.deepseek.com/v1 · deepseek-chat）</option>
+            <option value="openai">OpenAI（api.openai.com/v1 · gpt-4o-mini）</option>
+            <option value="ollama">Ollama 本地（http://localhost:11434/v1 · qwen2.5）</option>
+            <option value="moonshot">Moonshot（api.moonshot.cn/v1 · moonshot-v1-8k）</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label style="flex:1">启用 LLM 模式</label>
+          <input id="cfgEnabled" type="checkbox" checked />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-status" id="cfgStatus"></span>
+        <button class="send-btn" id="cfgSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="chat-shell">
+    <div id="chat" class="chat" aria-live="polite">
+      <!-- 欢迎消息（JS 渲染） -->
+    </div>
+
+    <!-- 快捷示例 -->
+    <div class="examples" id="examples">
+      <span class="examples-label">试试：</span>
+      <button class="chip" data-text="从北京到杭州，12月20日出发，玩3天">北京→杭州 3天</button>
+      <button class="chip" data-text="从上海到三亚，1月15日出发，玩4天，豪华一点">上海→三亚 4天</button>
+      <button class="chip" data-text="从成都到大理，玩4天，经济出行">成都→大理 4天</button>
+      <button class="chip" data-text="从北京到哈尔滨，春节出发，玩5天">北京→哈尔滨 5天</button>
+      <button class="chip" data-text="从广州到桂林，10月1日出发，玩3天">广州→桂林 3天</button>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="composer">
+      <div class="composer-form">
+        <div class="field">
+          <label for="from">出发地</label>
+          <select id="from"></select>
+        </div>
+        <div class="swap-btn" id="swapBtn" title="交换出发地与目的地">⇄</div>
+        <div class="field">
+          <label for="to">目的地</label>
+          <select id="to"></select>
+        </div>
+        <div class="field">
+          <label for="date">出发日期</label>
+          <input type="date" id="date" />
+        </div>
+        <div class="field">
+          <label for="days">天数</label>
+          <select id="days">
+            <option value="1">1天</option>
+            <option value="2">2天</option>
+            <option value="3" selected>3天</option>
+            <option value="4">4天</option>
+            <option value="5">5天</option>
+          </select>
+        </div>
+        <button id="sendBtn" class="send-btn">🚀 出发</button>
+      </div>
+      <div class="composer-text">
+        <textarea id="input" rows="1" placeholder="也可以直接输入：从北京到杭州，12月20日出发，玩3天，或：下周末去成都看熊猫" maxlength="200"></textarea>
+        <div class="hint">支持自然语言：目的地 / 日期（12月20日、元旦、明天）/ 天数（3天）/ 预算（经济、豪华）</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

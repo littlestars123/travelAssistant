@@ -1,0 +1,6 @@
+.page {
+  padding-bottom: 24rpx;
+}
+.pill {
+  margin-right: 12rpx;
+}

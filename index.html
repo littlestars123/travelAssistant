@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>旅行助手 · 离线版</title>
+  <link rel="stylesheet" href="mobile/mobile.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">🧭</div>
+        <div>
+          <div class="t1">旅行助手</div>
+          <div class="t2">DeepSeek 在线 · 可离线兜底</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="llm-badge on" id="llmBadge" type="button" title="在线/离线">DeepSeek</button>
+        <button class="ghost" id="btnLLM" type="button">推理</button>
+        <button class="ghost" id="btnNew" type="button">新会话</button>
+      </div>
+    </header>
+
+    <!-- CHAT -->
+    <section id="view-chat" class="view">
+      <div id="chatList" class="chat"></div>
+      <div id="loading" class="loading" hidden>智能体规划中…</div>
+      <div class="composer">
+        <div class="form-row">
+          <label>出发
+            <input id="fromText" list="cityList" placeholder="北京" />
+          </label>
+          <button class="swap" id="btnSwap" type="button">⇄</button>
+          <label>目的
+            <input id="toText" list="cityList" placeholder="杭州" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>出发地
+            <select id="from"></select>
+          </label>
+          <label>目的地
+            <select id="to"></select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>日期 <input type="date" id="date" /></label>
+          <label>天数
+            <select id="days">
+              <option value="1">1天</option><option value="2">2天</option>
+              <option value="3" selected>3天</option>
+              <option value="4">4天</option><option value="5">5天</option>
+            </select>
+          </label>
+          <label>预算
+            <select id="budget">
+              <option value="budget">经济</option>
+              <option value="comfort" selected>舒适</option>
+              <option value="luxury">豪华</option>
+            </select>
+          </label>
+          <button class="primary" id="btnGo" type="button">出发</button>
+        </div>
+        <datalist id="cityList"></datalist>
+        <div class="form-row bottom">
+          <input id="inputText" placeholder="也可以说：从北京到杭州，玩3天，经济一点" />
+          <button class="primary" id="btnSend" type="button">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAN -->
+    <section id="view-plan" class="view" hidden>
+      <div id="planPanel" class="panel"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view" hidden>
+      <div class="panel">
+        <h3>历史会话</h3>
+        <p class="muted small">本地保存，可回看完整消息与方案</p>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- MORE -->
+    <section id="view-more" class="view" hidden>
+      <div class="panel">
+        <h3>记忆</h3>
+        <div id="wmBox" class="muted small"></div>
+        <div id="memList"></div>
+        <button class="ghost block" id="btnClearMem" type="button">清空长期记忆</button>
+      </div>
+      <div class="panel">
+        <h3>关于</h3>
+        <p class="muted small">功能：交通路线 · 逐日行程 · 酒店三档 · 天气穿搭 · 历史文化 · 历史会话 · 分享导出。</p>
+        <p class="muted small">完全离线可用：30 城数据 + 确定性引擎已打包进安装包。</p>
+        <button class="ghost block" id="btnAbout" type="button">版本信息</button>
+      </div>
+    </section>
+
+    <nav class="nav">
+      <button class="nav-btn on" data-nav="chat" type="button">对话</button>
+      <button class="nav-btn" data-nav="plan" type="button">方案</button>
+      <button class="nav-btn" data-nav="history" type="button">历史</button>
+      <button class="nav-btn" data-nav="more" type="button">更多</button>
+    </nav>
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script src="mobile/vendor-bundle.js"></script>
+  <script src="mobile/app.js"></script>
+  <script>
+    // populate city selects + swap
+    (function () {
+      function fill() {
+        if (!window.TravelOffline) return;
+        const names = TravelOffline.cities.map((c) => c.name);
+        ['from', 'to'].forEach((id) => {
+          const sel = document.getElementById(id);
+          if (!sel || sel.options.length) return;
+          names.forEach((n) => {
+            const o = document.createElement('option');
+            o.value = n;
+            o.textContent = n;
+            sel.appendChild(o);
+          });
+          sel.value = id === 'from' ? '北京' : '杭州';
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        fill();
+        document.getElementById('btnSwap').addEventListener('click', function () {
+          const a = document.getElementById('from');
+          const b = document.getElementById('to');
+          const t = a.value; a.value = b.value; b.value = t;
+          const at = document.getElementById('fromText');
+          const bt = document.getElementById('toText');
+          const tt = at.value; at.value = bt.value; bt.value = tt;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

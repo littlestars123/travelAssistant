@@ -1,0 +1,6 @@
+.item {
+  margin-bottom: 8rpx;
+}
+.actions {
+  margin-top: 12rpx;
+}

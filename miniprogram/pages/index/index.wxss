@@ -1,0 +1,109 @@
+.page {
+  padding-bottom: 24rpx;
+}
+.hero-row {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+  margin-top: 12rpx;
+}
+.hero-title {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.chat {
+  min-height: 40vh;
+  padding: 8rpx 0;
+}
+.msg {
+  display: flex;
+  margin: 12rpx 16rpx;
+}
+.msg.user {
+  justify-content: flex-end;
+}
+.bubble {
+  max-width: 92%;
+  background: #fffdf8;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 24rpx;
+  padding: 18rpx 22rpx;
+  white-space: pre-wrap;
+}
+.bubble.wide {
+  max-width: 100%;
+  width: 100%;
+  white-space: normal;
+}
+.msg.user .bubble {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}
+.msg-text {
+  white-space: pre-wrap;
+}
+.payload {
+  margin-top: 12rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx dashed #e7e0d4;
+}
+.p-day {
+  margin-top: 8rpx;
+  padding: 12rpx;
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 16rpx;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.loading {
+  text-align: center;
+  padding: 12rpx;
+}
+.composer {
+  position: sticky;
+  bottom: 0;
+}
+.form-row {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.field {
+  flex: 1;
+}
+.lbl {
+  display: block;
+  font-size: 20rpx;
+  color: #78716c;
+}
+.field input,
+.field picker {
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 12rpx;
+  padding: 12rpx;
+  font-size: 26rpx;
+}
+.swap {
+  width: 64rpx;
+  height: 64rpx;
+  text-align: center;
+  line-height: 64rpx;
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 12rpx;
+}
+.text-input {
+  flex: 1;
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 12rpx;
+  padding: 14rpx 16rpx;
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>旅行助手 · 微信小程序预览</title>
+  <link rel="stylesheet" href="preview.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <header class="wx-nav">
+      <div class="wx-title" id="navTitle">旅行助手 · 对话</div>
+      <div class="wx-brand">小程序预览</div>
+    </header>
+
+    <!-- 对话 -->
+    <section id="view-index" class="view">
+      <div class="card hero">
+        <div class="hero-title">旅行助手</div>
+        <div class="muted">交通 · 行程 · 酒店 · 天气穿搭 · 历史文化</div>
+        <div class="hero-row">
+          <span class="pill on" id="llmBadge">DeepSeek deepseek-flash</span>
+          <button class="btn-ghost" id="btnLLM" type="button">推理</button>
+          <button class="btn-ghost" id="btnNew" type="button">新会话</button>
+        </div>
+      </div>
+      <div id="chatList" class="chat"></div>
+      <div id="loading" class="loading muted" hidden></div>
+      <div class="composer card">
+        <div class="form-row">
+          <label class="field">出发 <input id="fromText" list="cityList" placeholder="北京" /></label>
+          <button class="swap" id="btnSwap" type="button">⇄</button>
+          <label class="field">目的 <input id="toText" list="cityList" placeholder="杭州" /></label>
+        </div>
+        <div class="form-row">
+          <label class="field">日期 <input type="date" id="date" /></label>
+          <label class="field">天数
+            <select id="days">
+              <option value="1">1天</option><option value="2">2天</option>
+              <option value="3" selected>3天</option>
+              <option value="4">4天</option><option value="5">5天</option>
+            </select>
+          </label>
+          <label class="field">预算
+            <select id="budget">
+              <option value="budget">经济</option>
+              <option value="comfort" selected>舒适</option>
+              <option value="luxury">豪华</option>
+            </select>
+          </label>
+          <button class="btn-primary" id="btnGo" type="button">出发</button>
+        </div>
+        <datalist id="cityList"></datalist>
+        <div class="form-row">
+          <input id="inputText" class="text-input" placeholder="从北京到杭州，玩3天，经济一点" />
+          <button class="btn-primary" id="btnSend" type="button">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 方案 -->
+    <section id="view-plan" class="view" hidden>
+      <div class="card tabs" id="planTabs"></div>
+      <div id="planPanel"></div>
+    </section>
+
+    <!-- 历史 -->
+    <section id="view-history" class="view" hidden>
+      <div class="card" id="historyList"></div>
+    </section>
+
+    <!-- 更多 -->
+    <section id="view-more" class="view" hidden>
+      <div class="card">
+        <div class="p-title">在线推理</div>
+        <div class="p-line">模型：DeepSeek <span id="modelLabel">deepseek-flash</span></div>
+        <div class="p-line muted">预置 token，可直接在线推理；失败自动降级本地引擎</div>
+        <div class="p-line">
+          <span class="pill" id="onlineState">在线推理中</span>
+          <button class="btn-ghost" id="btnToggleLLM" type="button">切换</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="p-title">工作记忆</div>
+        <div class="muted" id="wmBox">暂无工作记忆</div>
+      </div>
+      <div class="card">
+        <div class="p-title">长期记忆</div>
+        <div id="memList"></div>
+        <button class="btn-ghost" id="btnClearMem" type="button">清空长期记忆</button>
+      </div>
+      <div class="card">
+        <div class="p-title">关于小程序版</div>
+        <div class="p-line muted">与 Web / Android 功能对齐；本页为微信小程序 UI 的浏览器预览，正式包请用微信开发者工具导入 miniprogram/</div>
+      </div>
+    </section>
+
+    <nav class="tabbar">
+      <button class="tab on" data-nav="index" type="button">对话</button>
+      <button class="tab" data-nav="plan" type="button">方案</button>
+      <button class="tab" data-nav="history" type="button">历史</button>
+      <button class="tab" data-nav="more" type="button">更多</button>
+    </nav>
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <!-- Reuse offline engines from ../mobile (same as miniprogram/utils/engines.js source) -->
+  <script src="../mobile/vendor-bundle.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

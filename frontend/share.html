@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行程分享 · Travel Agent</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+  <style>
+    .share-wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+    .share-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .share-card h2 { margin: 0 0 8px; font-size: 18px; }
+    .muted { color: var(--muted); }
+    .p-line { font-size: 13px; padding: 3px 0; }
+    .p-title { font-weight: 700; margin: 12px 0 6px; font-size: 14px; color: var(--accent); }
+    .tag { display:inline-block; font-size:11px; background: var(--accent-soft); color: var(--accent); border-radius:4px; padding:1px 6px; margin-right:6px; }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+    .msg-item { border-left: 3px solid var(--border); padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0; background: #fff; }
+    .msg-item.user { border-left-color: var(--accent); }
+    .msg-item.assistant { border-left-color: #B45309; }
+    .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div id="share-app" class="share-wrap">
+    <div class="share-card" v-if="loading">加载中…</div>
+    <div class="share-card" v-else-if="error">
+      <h2>无法打开分享</h2>
+      <p class="muted">{{ error }}</p>
+      <a href="/">返回首页</a>
+    </div>
+    <template v-else>
+      <div class="share-card">
+        <div class="badge">公开分享</div>
+        <h2>{{ title }}</h2>
+        <div class="muted">{{ routeText }} · 更新于 {{ updatedAt }}</div>
+        <div style="margin-top:10px">
+          <a class="btn" href="/">打开完整应用</a>
+        </div>
+      </div>
+
+      <div class="share-card" v-if="payload.transport && payload.transport.routes">
+        <h2>交通方案</h2>
+        <div class="p-line" v-for="(r,i) in payload.transport.routes" :key="i">
+          <strong>{{ r.title }}</strong> — {{ r.timeText }} · {{ r.costText }} · 换乘{{ r.transfers }}
+        </div>
+        <div class="p-line muted" v-if="payload.transport.recommend">推荐：{{ payload.transport.recommend }}</div>
+      </div>
+
+      <div class="share-card" v-if="payload.itinerary">
+        <h2>行程规划 · {{ payload.itinerary.city }} · {{ payload.itinerary.days }}天</h2>
+        <div class="p-line">{{ payload.itinerary.overview }}</div>
+        <div v-for="day in payload.itinerary.daily" :key="day.day">
+          <div class="p-title">D{{ day.day }} {{ day.dateText }} · {{ day.theme }} · {{ day.dayCostText }}</div>
+          <div class="p-line" v-for="(e,ei) in day.entries" :key="ei">{{ e.time }} {{ e.emoji }}{{ e.title }} <span class="muted">{{ e.costText }}</span></div>
+          <div class="p-line muted">{{ day.transportTip }}</div>
+        </div>
+      </div>
+
+      <div class="share-card" v-if="hotelOptions.length">
+        <h2>酒店信息</h2>
+        <div v-for="h in hotelOptions" :key="h.tier+h.name" style="padding:8px 0;border-bottom:1px dashed var(--border)">
+          <div><span class="tag">{{ h.tierLabel || h.tier }}</span><strong>{{ h.name }}</strong></div>
+          <div class="muted">{{ h.area }} · {{ h.stars }}星 · {{ h.room_type }}</div>
+          <div class="mono">¥{{ h.price }}/晚<template v-if="h.total_estimated != null"> × {{ h.nights }}晚 ≈ ¥{{ h.total_estimated }}</template></div>
+          <div class="muted">{{ h.desc }}</div>
+        </div>
+      </div>
+
+      <div class="share-card" v-if="payload.weather">
+        <h2>天气穿搭</h2>
+        <div class="p-line">{{ payload.weather.summary }}</div>
+        <div class="p-line" v-if="payload.weather.band">{{ payload.weather.band.emoji }} {{ payload.weather.band.label }} — {{ payload.weather.band.summary }}</div>
+        <div class="p-line muted" v-for="o in (payload.weather.band||{}).outfits || []" :key="o">{{ o }}</div>
+        <div class="p-line muted" v-for="g in (payload.weather.gear||[])" :key="g.item||g">{{ g.emoji }}{{ g.item }} — {{ g.why }}</div>
+      </div>
+
+      <div class="share-card" v-if="payload.culture">
+        <h2>历史文化</h2>
+        <div class="p-line">{{ payload.culture.narrative || payload.culture.history }}</div>
+        <div class="p-line muted" v-for="s in (payload.culture.stories||[])" :key="s">· {{ s }}</div>
+        <div class="p-line muted" v-if="(payload.culture.figures||[]).length">人物：{{ payload.culture.figures.join('、') }}</div>
+      </div>
+
+      <div class="share-card" v-if="chatMessages.length">
+        <h2>会话消息</h2>
+        <div v-for="(m,i) in chatMessages" :key="i" class="msg-item" :class="m.role">
+          <div class="badge" style="margin-bottom:4px">{{ m.role === 'user' ? '用户' : '助手' }}</div>
+          <div style="white-space:pre-wrap;font-size:13px;line-height:1.55">{{ m.content }}</div>
+        </div>
+      </div>
+    </template>
+  </div>
+  <script src="/assets/vue.global.prod.js"></script>
+  <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+    createApp({
+      setup() {
+        const loading = ref(true);
+        const error = ref('');
+        const title = ref('旅行方案');
+        const updatedAt = ref('');
+        const payload = ref({});
+        const chatMessages = ref([]);
+        const routeText = computed(() => {
+          const p = payload.value || {};
+          const it = p.itinerary || {};
+          const dep = (p.params && p.params.departure) || (it && it.city && '—') || '';
+          if (it.city) return `${dep ? dep + ' → ' : ''}${it.city} · ${it.days || ''}天`;
+          return title.value;
+        });
+        const hotelOptions = computed(() => {
+          const p = payload.value || {};
+          if (p.hotels && p.hotels.hotel_options) return p.hotels.hotel_options;
+          if (p.itinerary && p.itinerary.hotel_options) return p.itinerary.hotel_options;
+          return [];
+        });
+        onMounted(async () => {
+          const token = decodeURIComponent(location.pathname.split('/').pop() || '');
+          if (!token) { error.value = '缺少分享标识'; loading.value = false; return; }
+          try {
+            const r = await fetch('/api/share/' + encodeURIComponent(token));
+            const data = await r.json();
+            if (!data.ok) { error.value = data.detail || data.error || '分享不存在'; loading.value = false; return; }
+            const p = data.payload || {};
+            payload.value = p.trip && p.trip.result ? { ...p.trip.result, params: p.trip.params } : p;
+            title.value = (data.share && data.share.title) || p.title || '旅行方案';
+            updatedAt.value = (data.share && data.share.created_at) || '';
+            chatMessages.value = (p.messages || data.payload && data.payload.messages) || [];
+            loading.value = false;
+          } catch (e) {
+            error.value = String(e.message || e);
+            loading.value = false;
+          }
+        });
+        return { loading, error, title, updatedAt, payload, chatMessages, hotelOptions, routeText };
+      },
+    }).mount('#share-app');
+  </script>
+</body>
+</html>

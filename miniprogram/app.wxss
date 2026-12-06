@@ -1,0 +1,78 @@
+page {
+  background: #f6f1e8;
+  color: #1c1917;
+  font-size: 28rpx;
+  line-height: 1.55;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.card {
+  background: #fffdf8;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin: 16rpx;
+}
+
+.muted {
+  color: #78716c;
+  font-size: 22rpx;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 20rpx;
+  background: #ccfbf1;
+  color: #0f766e;
+  border-radius: 8rpx;
+  padding: 4rpx 10rpx;
+  margin-right: 8rpx;
+}
+
+.p-title {
+  font-weight: 700;
+  font-size: 26rpx;
+  color: #0f766e;
+  margin: 16rpx 0 8rpx;
+}
+
+.p-line {
+  font-size: 24rpx;
+  padding: 6rpx 0;
+}
+
+.btn-primary {
+  background: #0f766e;
+  color: #fff;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  padding: 18rpx 28rpx;
+  line-height: 1.2;
+}
+
+.btn-primary[disabled] {
+  opacity: 0.5;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1rpx solid #e7e0d4;
+  color: #1c1917;
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  padding: 14rpx 20rpx;
+  line-height: 1.2;
+}
+
+.pill {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.pill.warn {
+  background: #fef3c7;
+  color: #b45309;
+}

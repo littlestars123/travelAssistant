@@ -1,0 +1,32 @@
+<view class="page">
+  <view class="card">
+    <view class="p-title">在线推理</view>
+    <view class="p-line">模型：DeepSeek {{model}}</view>
+    <view class="p-line muted">预置 token，安装后可直接在线推理；失败自动降级本地引擎</view>
+    <view class="p-line">
+      <text class="pill {{online ? '' : 'warn'}}">{{online ? '在线推理中' : '离线规则引擎'}}</text>
+      <button class="btn-ghost" size="mini" bindtap="toggleLLM">切换</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="p-title">工作记忆</view>
+    <view class="muted">{{wm}}</view>
+  </view>
+
+  <view class="card">
+    <view class="p-title">长期记忆</view>
+    <view class="p-line muted" wx:if="{{!memories.length}}">为空（会自动从对话抽取偏好）</view>
+    <view class="p-line" wx:for="{{memories}}" wx:key="key">
+      <text class="tag">{{item.kind}}</text>{{item.content}}
+    </view>
+    <button class="btn-ghost" bindtap="clearMem">清空长期记忆</button>
+  </view>
+
+  <view class="card">
+    <view class="p-title">功能清单</view>
+    <view class="p-line">交通路线 · 逐日行程 · 酒店三档 · 天气穿搭 · 历史文化</view>
+    <view class="p-line">历史会话 · 长期记忆 · 分享导出 · DeepSeek 在线推理</view>
+    <view class="muted">与 Web 版 / Android APP 功能对齐，数据互不覆盖</view>
+  </view>
+</view>

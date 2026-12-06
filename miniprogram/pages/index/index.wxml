@@ -1,0 +1,94 @@
+<view class="page">
+  <view class="hero card">
+    <view class="hero-title">旅行助手</view>
+    <view class="muted">交通 · 行程 · 酒店 · 天气穿搭 · 历史文化</view>
+    <view class="hero-row">
+      <view class="pill {{online ? '' : 'warn'}}">{{llmLabel}}</view>
+      <button class="btn-ghost" size="mini" bindtap="toggleLLM">推理</button>
+      <button class="btn-ghost" size="mini" bindtap="newSession">新会话</button>
+    </view>
+  </view>
+
+  <view class="chat">
+    <block wx:for="{{messages}}" wx:key="index">
+      <view class="msg {{item.role}}">
+        <view class="bubble {{item.payload ? 'wide' : ''}}">
+          <text class="msg-text">{{item.content}}</text>
+          <view class="payload" wx:if="{{item.payload}}">
+            <view class="p-title" wx:if="{{item.payload.transport}}">🚄 交通</view>
+            <view class="p-line" wx:for="{{item.payload.transport.routes}}" wx:for-item="r" wx:key="title">
+              {{r.title}} · {{r.timeText}} · {{r.costText}}
+            </view>
+
+            <view class="p-title" wx:if="{{item.payload.itinerary}}">🗺️ 行程</view>
+            <view class="p-line muted" wx:if="{{item.payload.itinerary}}">{{item.payload.itinerary.overview}}</view>
+            <view class="p-day" wx:for="{{item.payload.itinerary.daily}}" wx:for-item="day" wx:key="day">
+              <view class="p-line"><text style="font-weight:700">D{{day.day}}</text> {{day.date}} {{day.theme}}</view>
+              <view class="p-line muted" wx:for="{{day.entries}}" wx:for-item="e" wx:key="time">{{e.time}} {{e.emoji}}{{e.title}}</view>
+            </view>
+
+            <view class="p-title">🏨 酒店</view>
+            <view class="p-line" wx:for="{{item.payload.hotels}}" wx:for-item="h" wx:key="name">
+              <text class="tag">{{h.tierLabel || h.tier}}</text>{{h.name}}
+              <view class="muted">{{h.area}} {{h.stars}}星 · ¥{{h.price}}/晚</view>
+            </view>
+
+            <view class="p-title" wx:if="{{item.payload.weather}}">🌤️ 天气</view>
+            <view class="p-line" wx:if="{{item.payload.weather}}">{{item.payload.weather.summary}}</view>
+
+            <view class="p-title" wx:if="{{item.payload.culture}}">📖 文化</view>
+            <view class="p-line" wx:if="{{item.payload.culture}}">{{item.payload.culture.narrative || item.payload.culture.history}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view class="welcome card" wx:if="{{!messages.length}}">
+      <view class="hero-title">规划你的下一段旅程</view>
+      <view class="muted">支持自然语言与表单；可切换 DeepSeek 在线推理 / 本地引擎</view>
+      <view class="chips">
+        <button class="btn-ghost" size="mini" wx:for="{{examples}}" wx:key="*this" data-text="{{item}}" bindtap="useExample">{{item}}</button>
+      </view>
+    </view>
+    <view class="loading muted" wx:if="{{loading}}">{{loadingText}}</view>
+  </view>
+
+  <view class="composer card">
+    <view class="form-row">
+      <view class="field">
+        <text class="lbl">出发</text>
+        <input placeholder="北京" value="{{fromText}}" bindinput="onFromText" />
+      </view>
+      <view class="swap" bindtap="swapCities">⇄</view>
+      <view class="field">
+        <text class="lbl">目的</text>
+        <input placeholder="杭州" value="{{toText}}" bindinput="onToText" />
+      </view>
+    </view>
+    <view class="form-row">
+      <view class="field">
+        <text class="lbl">日期</text>
+        <picker mode="date" value="{{date}}" bindchange="onDate">
+          <view>{{date}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="lbl">天数</text>
+        <picker range="{{daysArr}}" value="{{days-1}}" bindchange="onDays">
+          <view>{{days}}天</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="lbl">预算</text>
+        <picker range="{{['经济','舒适','豪华']}}" value="{{1}}" bindchange="onBudget">
+          <view>{{budget}}</view>
+        </picker>
+      </view>
+      <button class="btn-primary" size="mini" bindtap="sendForm">出发</button>
+    </view>
+    <view class="form-row">
+      <input class="text-input" placeholder="从北京到杭州，玩3天，经济一点" value="{{input}}" bindinput="onInput" confirm-type="send" bindconfirm="send" />
+      <button class="btn-primary" size="mini" bindtap="send" disabled="{{loading}}">发送</button>
+    </view>
+  </view>
+</view>

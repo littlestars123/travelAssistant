@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Agent · LangGraph 行程智能体</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+</head>
+<body>
+  <div id="app" v-cloak class="shell">
+    <aside class="col-left">
+      <div class="brand">
+        <div class="logo">🧭</div>
+        <div>
+          <div class="brand-title">Travel Agent</div>
+          <div class="brand-sub">LangGraph · Memory</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>历史会话</span>
+          <button class="btn-ghost" @click="newSession">新建</button>
+        </div>
+        <ul class="session-list">
+          <li v-for="s in sessions" :key="s.id" :class="{active: s.id===sessionId}" @click="openSession(s.id)">
+            <div class="s-title">{{ s.title || '旅行会话' }}</div>
+            <div class="s-meta">{{ formatTime(s.updated_at) }} · {{ s.id.slice(0,6) }}</div>
+          </li>
+          <li v-if="!sessions.length" class="empty">暂无历史会话，发送需求后会自动保存</li>
+        </ul>
+        <div v-if="sessionId" class="session-actions">
+          <button class="btn-ghost block" @click="copyShareLink">复制分享链接</button>
+          <button class="btn-ghost block" @click="reloadHistory">刷新历史消息</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>记忆面板</span><span class="pill" :class="modeClass">{{ modeLabel }}</span></div>
+        <div class="mem-section">
+          <div class="mem-label">工作记忆</div>
+          <div class="mem-kv" v-if="memory.working_memory && Object.keys(memory.working_memory).length">
+            <div v-for="(v,k) in memory.working_memory" :key="k" class="kv" v-if="k !== 'plan'">
+              <span class="k">{{ k }}</span>
+              <span class="v">{{ shortVal(v) }}</span>
+            </div>
+          </div>
+          <div class="empty" v-else>暂无</div>
+        </div>
+        <div class="mem-section">
+          <div class="mem-label">长期记忆</div>
+          <div v-if="(memory.long_term||[]).length">
+            <div class="fact" v-for="m in (memory.long_term||[]).slice(0,6)" :key="m.id||m.key">
+              <span class="tag">{{ m.kind }}</span> {{ m.content }}
+            </div>
+          </div>
+          <div class="empty" v-else>对话中会自动抽取偏好</div>
+        </div>
+        <div class="mem-section">
+          <div class="mem-label">上下文压缩</div>
+          <div class="token-line"><span>本轮 tokens</span><strong class="mono">{{ usage.total_tokens || 0 }}</strong></div>
+          <div class="token-line"><span>累计节省(估)</span><strong class="mono accent">{{ usage.tokens_saved_estimate || 0 }}</strong></div>
+          <div class="token-line"><span>压缩事件</span><strong class="mono">{{ usage.compress_events || 0 }}</strong></div>
+          <div class="compress-bar" :style="{width: compressBarWidth}"></div>
+        </div>
+        <button class="btn-ghost block" @click="compactMemory" :disabled="!sessionId">立即压缩会话</button>
+      </div>
+    </aside>
+
+    <main class="col-center">
+      <header class="topbar">
+        <div>
+          <div class="h1">一站式出行规划</div>
+          <div class="sub">交通 · 行程 · 酒店 · 天气穿搭 · 历史文化｜数据目录已导入</div>
+        </div>
+        <div class="top-actions">
+          <span class="badge" :class="llmEnabled ? 'ok' : 'warn'">{{ llmEnabled ? 'LLM 增强' : '规则引擎' }}</span>
+          <button class="btn" v-if="sessionId" @click="copyShareLink">分享</button>
+          <button class="btn" @click="openSettings">设置</button>
+        </div>
+      </header>
+
+      <section id="chat" class="chat">
+        <div v-if="!messages.length" class="welcome card">
+          <div class="welcome-title">规划你的下一段旅程</div>
+          <p>输入自然语言或使用表单。消息内会完整展示交通、逐日行程、酒店三档、天气穿搭与历史文化，并可一键分享链接、回看历史会话。</p>
+          <div class="chips">
+            <button v-for="ex in examples" :key="ex" class="chip" @click="useExample(ex)">{{ ex }}</button>
+          </div>
+        </div>
+
+        <div v-for="(m,i) in messages" :key="i" class="msg" :class="m.role">
+          <div class="bubble" :class="{wide: m.payload}">
+            <div class="msg-text">{{ m.content }}</div>
+            <div v-if="m.payload" class="payload-block">
+              <div v-if="m.payload.transport && m.payload.transport.routes" class="p-section">
+                <div class="p-title">🚄 交通方案</div>
+                <div v-for="(r,ri) in m.payload.transport.routes.slice(0,4)" :key="ri" class="p-line">
+                  <strong>{{ r.title }}</strong>
+                  <span class="muted">{{ r.timeText }} · {{ r.costText }} · 换乘{{ r.transfers }}</span>
+                </div>
+              </div>
+              <div v-if="m.payload.itinerary" class="p-section">
+                <div class="p-title">🗺️ 行程 · {{ m.payload.itinerary.city }} · {{ m.payload.itinerary.days }}天</div>
+                <div class="p-line muted">{{ m.payload.itinerary.overview }}</div>
+                <div v-for="day in (m.payload.itinerary.daily||[])" :key="day.day" class="p-day">
+                  <div class="p-day-head"><b>D{{ day.day }}</b> {{ day.dateText }} <span class="pill soft">{{ day.theme }}</span> <span class="mono">{{ day.dayCostText }}</span></div>
+                  <div v-for="(e,ei) in day.entries" :key="ei" class="p-line">{{ e.time }} {{ e.emoji }}{{ e.title }} <span class="muted">{{ e.costText }}</span></div>
+                </div>
+              </div>
+              <div v-if="hotelOptionsFrom(m.payload)" class="p-section">
+                <div class="p-title">🏨 酒店信息</div>
+                <div v-for="h in hotelOptionsFrom(m.payload)" :key="h.tier+h.name" class="p-line">
+                  <span class="tag">{{ h.tierLabel || h.tier }}</span>
+                  <strong>{{ h.name }}</strong>
+                  <span class="muted">{{ h.area }} {{ h.stars }}星 · {{ h.room_type }} · ¥{{ h.price }}/晚
+                    <template v-if="h.total_estimated != null"> × {{ h.nights }}晚 ≈ ¥{{ h.total_estimated }}</template>
+                  </span>
+                </div>
+              </div>
+              <div v-if="m.payload.weather" class="p-section">
+                <div class="p-title">🌤️ 天气穿搭 · {{ (m.payload.weather.band||{}).emoji }}{{ (m.payload.weather.band||{}).label }}</div>
+                <div class="p-line">{{ m.payload.weather.summary }}</div>
+                <div v-for="o in ((m.payload.weather.band||{}).outfits||[]).slice(0,4)" :key="o" class="p-line muted">{{ o }}</div>
+                <div v-for="g in (m.payload.weather.gear||[]).slice(0,4)" :key="g.item||g" class="p-line muted">{{ g.emoji }}{{ g.item }} — {{ g.why }}</div>
+              </div>
+              <div v-if="m.payload.culture" class="p-section">
+                <div class="p-title">📖 历史文化 · {{ m.payload.culture.cityName }}</div>
+                <div class="p-line">{{ m.payload.culture.narrative || m.payload.culture.history }}</div>
+                <div v-for="s in (m.payload.culture.stories||[]).slice(0,2)" :key="s" class="p-line muted">· {{ s }}</div>
+              </div>
+            </div>
+            <div v-if="m.payload && m.payload.suggestions && m.payload.suggestions.length" class="chips tight">
+              <button v-for="s in m.payload.suggestions" :key="s.text" class="chip" @click="useExample(s.text)">{{ s.label }}</button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="loading" class="msg assistant"><div class="bubble loading">智能体规划中…</div></div>
+      </section>
+
+      <footer class="composer card">
+        <div class="form-row">
+          <label>出发地 <input v-model="form.from" placeholder="北京" list="cityList" /></label>
+          <button class="swap" type="button" @click="swapCities" title="交换">⇄</button>
+          <label>目的地 <input v-model="form.to" placeholder="杭州" list="cityList" /></label>
+          <label>出发日期 <input type="date" v-model="form.date" /></label>
+          <label>天数
+            <select v-model="form.days"><option v-for="d in 5" :key="d" :value="d">{{ d }}天</option></select>
+          </label>
+          <label>预算
+            <select v-model="form.budget">
+              <option value="budget">经济</option>
+              <option value="comfort">舒适</option>
+              <option value="luxury">豪华</option>
+            </select>
+          </label>
+        </div>
+        <datalist id="cityList">
+          <option v-for="c in cities" :key="c.id" :value="c.name">{{ c.tagline }}</option>
+        </datalist>
+        <div class="form-row bottom">
+          <input class="text-input" v-model="text" @keydown.enter.exact.prevent="sendFromText" placeholder="也可以说：从北京到杭州，下周出发，玩3天，经济一点" />
+          <button class="primary" @click="sendFromText" :disabled="loading || !text.trim()">发送</button>
+          <button class="btn" @click="sendFromForm" :disabled="loading">🚀 出发</button>
+          <label class="check"><input type="checkbox" v-model="forceReplan" /> 强制重规划</label>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="col-right">
+      <div class="panel">
+        <div class="panel-head">
+          <span>方案卡片</span>
+          <div class="tabs">
+            <button v-for="t in planTabs" :key="t.id" :class="{on: planTab===t.id}" @click="planTab=t.id">{{ t.label }}</button>
+          </div>
+        </div>
+
+        <div v-if="planTab==='overview'" class="plan-body">
+          <div class="intro" v-if="result.intro">{{ result.intro.split('\n').slice(0,4).join(' ') }}</div>
+          <div class="empty" v-else>发送请求后，这里会展示结构化方案</div>
+          <div class="meta-grid" v-if="result.parsed">
+            <div><span>意图</span><strong>{{ result.intent || '-' }}</strong></div>
+            <div><span>模式</span><strong>{{ modeLabel }}</strong></div>
+            <div><span>天数</span><strong>{{ result.parsed.days || '-' }}</strong></div>
+            <div><span>预算</span><strong>{{ result.parsed.budget || '-' }}</strong></div>
+          </div>
+          <div class="chips" v-if="result.share_url || sessionId">
+            <button class="chip" @click="copyShareLink">🔗 复制分享链接</button>
+            <button class="chip" @click="openShare">打开分享页</button>
+          </div>
+        </div>
+
+        <div v-if="planTab==='transport' && result.transport" class="plan-body">
+          <div class="rec">{{ result.transport.recommend }}</div>
+          <div class="route-card" v-for="(r,i) in result.transport.routes" :key="i">
+            <div class="route-head">
+              <strong>{{ r.title }}</strong>
+              <span class="mono">{{ r.timeText }} · {{ r.costText }} · 换乘{{ r.transfers }}</span>
+            </div>
+            <div class="legs">
+              <div class="leg" v-for="(leg,j) in r.legs" :key="j">
+                <span class="emoji">{{ leg.emoji }}</span>
+                <div>
+                  <div>{{ leg.modeName }} {{ leg.name }}</div>
+                  <div class="muted">{{ leg.note }} · {{ leg.timeText }} · {{ leg.costText }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="planTab==='transport'" class="plan-body empty">暂无交通方案</div>
+
+        <div v-if="planTab==='itinerary' && result.itinerary" class="plan-body">
+          <div class="rec">{{ result.itinerary.overview }}</div>
+          <div class="day" v-for="day in result.itinerary.daily" :key="day.day">
+            <div class="day-head">
+              <strong>D{{ day.day }}</strong>
+              <span>{{ day.dateText }}</span>
+              <span class="pill soft">{{ day.theme }}</span>
+              <span class="mono">{{ day.dayCostText }}</span>
+            </div>
+            <div class="entry" v-for="(e,ei) in day.entries" :key="ei">
+              <span class="time mono">{{ e.time }}</span>
+              <span>{{ e.emoji }} {{ e.title }}</span>
+              <span class="muted">{{ e.costText }}</span>
+            </div>
+            <div class="tip">{{ day.transportTip }}</div>
+          </div>
+          <div class="budget" v-if="result.itinerary.budget">
+            合计 <strong class="mono">{{ result.itinerary.budget.totalText }}</strong>
+          </div>
+        </div>
+        <div v-else-if="planTab==='itinerary'" class="plan-body empty">暂无行程</div>
+
+        <div v-if="planTab==='hotels'" class="plan-body">
+          <template v-if="currentHotelOptions.length">
+            <div class="hotel" v-for="h in currentHotelOptions" :key="h.tier+h.name">
+              <div class="route-head">
+                <strong>{{ h.name }}</strong>
+                <span class="pill">{{ h.tierLabel || h.tier }}</span>
+              </div>
+              <div class="muted">{{ h.area }} · {{ h.stars }}星 · {{ h.room_type }}</div>
+              <div class="mono">¥{{ h.price }}/晚<template v-if="h.total_estimated != null"> × {{ h.nights }}晚 ≈ ¥{{ h.total_estimated }}</template></div>
+              <div class="muted">{{ h.desc }}</div>
+            </div>
+          </template>
+          <div v-else class="empty">暂无酒店目录</div>
+        </div>
+
+        <div v-if="planTab==='weather' && result.weather" class="plan-body">
+          <div class="rec">{{ result.weather.summary }}</div>
+          <div class="band" v-if="result.weather.band">
+            <div class="band-title">{{ result.weather.band.emoji }} {{ result.weather.band.label }} · {{ result.weather.band.summary }}</div>
+            <ul><li v-for="o in result.weather.band.outfits" :key="o">{{ o }}</li></ul>
+          </div>
+          <div class="gear" v-if="result.weather.gear">
+            <div class="mem-label">装备清单</div>
+            <div v-for="g in result.weather.gear" :key="g.item">{{ g.emoji }} {{ g.item }} — {{ g.why }}</div>
+          </div>
+        </div>
+        <div v-else-if="planTab==='weather'" class="plan-body empty">暂无天气建议</div>
+
+        <div v-if="planTab==='culture' && result.culture" class="plan-body">
+          <div class="rec">{{ result.culture.narrative || result.culture.history }}</div>
+          <div class="story" v-for="(s,i) in result.culture.stories" :key="i">📖 {{ s }}</div>
+          <div v-if="result.culture.topAttractions && result.culture.topAttractions.length">
+            <div class="mem-label">必看景点故事</div>
+            <div class="story" v-for="a in result.culture.topAttractions" :key="a.name">
+              <strong>{{ a.name }}</strong>
+              <div class="muted">{{ a.story }}</div>
+            </div>
+          </div>
+          <div v-if="result.culture.figures && result.culture.figures.length" class="chips">
+            <span class="chip static" v-for="f in result.culture.figures" :key="f">{{ f }}</span>
+          </div>
+        </div>
+        <div v-else-if="planTab==='culture'" class="plan-body empty">暂无文化内容</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>智能体轨迹</span><span class="mono small">{{ usage.duration_ms || 0 }}ms</span></div>
+        <div class="trace">
+          <div v-for="(t,i) in agentTrace" :key="i" class="trace-item">
+            <div class="trace-stage">{{ t.label || t.stage }}</div>
+            <div class="trace-detail" v-if="t.stage==='plan'">
+              intent={{ t.intent }} source={{ t.source }} changed={{ (t.changed_fields||[]).join(',') || '-' }}
+              <div class="muted" v-if="t.steps && t.steps.length">steps: {{ t.steps.map(s=>s.tool).join(' → ') }}</div>
+            </div>
+            <div class="trace-detail" v-else-if="t.stage==='tool'">
+              {{ t.label }} <span :class="t.ok?'ok-text':'bad-text'">{{ t.ok ? 'OK' : (t.error||'FAIL') }}</span>
+            </div>
+            <div class="trace-detail" v-else-if="t.stage==='synthesis'">
+              mode={{ t.mode }} tools={{ (t.tools_used||[]).join(',') }}
+            </div>
+            <div class="trace-detail" v-else-if="t.stage==='local_adjust'">
+              changed={{ (t.changed_fields||[]).join(',') }} {{ (t.notes||[]).join('；') }}
+            </div>
+            <div class="trace-detail" v-else>{{ t.stage }}</div>
+          </div>
+        </div>
+        <div class="usage-grid">
+          <div><span>prompt</span><strong class="mono">{{ usage.prompt_tokens||0 }}</strong></div>
+          <div><span>completion</span><strong class="mono">{{ usage.completion_tokens||0 }}</strong></div>
+          <div><span>total</span><strong class="mono accent">{{ usage.total_tokens||0 }}</strong></div>
+          <div><span>LLM calls</span><strong class="mono">{{ usage.llm_calls||0 }}</strong></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="modal-mask" v-if="showSettings" @click.self="showSettings=false">
+      <div class="modal card">
+        <div class="modal-head">
+          <h3>智能体设置（LLM）</h3>
+          <button class="btn-ghost" @click="showSettings=false">关闭</button>
+        </div>
+        <p class="muted">配置 OpenAI 兼容接口后启用 plan-execute 增强；未配置时使用规则引擎，功能完整可用。</p>
+        <label>Base URL <input v-model="cfg.baseURL" placeholder="https://api.openai.com/v1" /></label>
+        <label>API Key <input type="password" v-model="cfg.apiKey" placeholder="sk-..." /></label>
+        <label>Model <input v-model="cfg.model" placeholder="gpt-4o-mini" /></label>
+        <div class="form-row">
+          <label style="flex:1">预设
+            <select v-model="cfg.preset" @change="applyPreset">
+              <option value="">自定义</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="openai">OpenAI</option>
+              <option value="ollama">Ollama</option>
+              <option value="moonshot">Moonshot</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" v-model="cfg.enabled" /> 启用 LLM</label>
+        </div>
+        <div class="modal-foot">
+          <span class="muted">{{ cfgStatus }}</span>
+          <button class="primary" @click="saveSettings">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/vue.global.prod.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

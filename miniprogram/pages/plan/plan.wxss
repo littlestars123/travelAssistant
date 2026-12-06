@@ -1,0 +1,40 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+.tab {
+  padding: 12rpx 20rpx;
+  border-radius: 999rpx;
+  background: #f5f0e6;
+  font-size: 24rpx;
+}
+.tab.on {
+  background: #ccfbf1;
+  color: #0f766e;
+  font-weight: 700;
+}
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12rpx;
+  margin: 16rpx 0;
+}
+.meta view {
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 12rpx;
+  padding: 12rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.route,
+.day,
+.hotel {
+  margin-top: 12rpx;
+  padding: 14rpx;
+  background: #fff;
+  border: 1rpx solid #e7e0d4;
+  border-radius: 16rpx;
+}

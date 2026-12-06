@@ -1,0 +1,16 @@
+{
+  "name": "travel-assistant",
+  "version": "1.0.0",
+  "description": "旅游助手智能体：交通路线规划 · 景点行程规划 · 天气穿搭建议 · 历史文化故事",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/smoke.js && node test/llm-test.js && node test/frontend-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

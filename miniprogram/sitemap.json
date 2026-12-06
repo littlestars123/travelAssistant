@@ -1,0 +1,4 @@
+{
+  "desc": "旅行助手小程序索引",
+  "rules": [{ "action": "allow", "page": "*" }]
+}
